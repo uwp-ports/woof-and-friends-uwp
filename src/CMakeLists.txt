@@ -272,7 +272,7 @@ if(WIN32)
 
     # MSVC tries to supply a default manifest and complains when it finds ours
     # unless we specifically tell it not to.
-    if(MSVC)
+    if(MSVC AND NOT UWP_BUILD)
         target_link_options(
             nugget-doom
             PRIVATE "/MANIFEST:NO"
