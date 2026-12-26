@@ -176,7 +176,7 @@ extern "C" void RunLauncher()
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 		ImGui::Begin("Nugget Doom", nullptr, ImGuiWindowFlags_NoDecoration);
 		ImGui::PopStyleVar();
-		ImGui::TextUnformatted("Nugget Doom    Start: Launch current config   Y: Clear selected mods");
+		ImGui::TextUnformatted("Nugget Doom 6.1    Start: Launch current config   Y: Clear selected mods");
 
 		ImGui::BeginChild("iwads", ImVec2(size.x * .3f, 0), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
 		ImGui::TextUnformatted("Game");
