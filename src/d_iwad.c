@@ -118,7 +118,7 @@ const char *D_DoomPrefDir(void)
 
     if (dir == NULL)
     {
-#if !defined(_WIN32) || defined(_WIN32_WCE)
+#if !defined(_WIN32) || defined(_WIN32_WCE) || defined(_UWP)
         // Configuration settings are stored in an OS-appropriate path
         // determined by SDL.  On typical Unix systems, this might be
         // ~/.local/share/chocolate-doom.  On Windows, we behave like
