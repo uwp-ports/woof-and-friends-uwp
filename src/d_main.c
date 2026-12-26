@@ -1596,7 +1596,11 @@ void D_SetSavegameDirectory(void)
 {
     // set save path to -save parm or current dir
 
+#ifndef _UWP
     SET_DIR(screenshotdir, M_StringDuplicate("."));
+#else
+    SET_DIR(screenshotdir, M_StringDuplicate(D_DoomPrefDir()));
+#endif
 
     SET_DIR(basesavegame, M_StringDuplicate(D_DoomPrefDir()));
 
