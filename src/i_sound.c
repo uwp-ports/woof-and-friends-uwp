@@ -57,7 +57,9 @@ static music_module_t *music_modules[] =
     &music_oal_module,
     &music_mid_module,
 #else
+#if !_UWP
     &music_mid_module,
+#endif
     &music_oal_module,
 #endif
 };

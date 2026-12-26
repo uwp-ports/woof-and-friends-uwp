@@ -524,7 +524,10 @@ void TXT_SetWindowHelpURL(txt_window_t *window, const char *help_url)
 
 void TXT_OpenURL(const char *url)
 {
+#if !_UWP
+    // uwp todo: setup edge linkage
     ShellExecute(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);
+#endif
 }
 
 #else

@@ -311,6 +311,7 @@ static char *GetRegistryString(registry_value_t *reg_val)
     DWORD valtype;
     char *result;
 
+#if !_UWP
     // Open the key (directory where the value is stored)
 
     if (RegOpenKeyEx(reg_val->root, reg_val->path, 0, KEY_READ, &key)
@@ -350,6 +351,10 @@ static char *GetRegistryString(registry_value_t *reg_val)
     RegCloseKey(key);
 
     return result;
+#else
+    // uwp: no registry :(
+    return NULL;
+  #endif
 }
 
 // Check for the uninstall strings from the CD versions
