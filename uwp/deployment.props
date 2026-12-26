@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 <Target Name="AddVcpkgDllsToAppx" BeforeTargets="_ComputeAppxPackagePayload">
+    <PropertyGroup>
+        <VcpkgBin>$(SolutionDir)vcpkg_installed\x64-uwp\bin</VcpkgBin>
+        <VcpkgBin Condition="'$(Configuration)'=='Debug'">$(SolutionDir)vcpkg_installed\x64-uwp\debug\bin</VcpkgBin>
+    </PropertyGroup>
     <ItemGroup>
-        <VcpkgAppxDll Include="$(OutDir)*.dll" />
+        <VcpkgAppxDll Include="$(VcpkgBin)\*.dll" />
         <AppxPackagePayload Include="@(VcpkgAppxDll)">
             <TargetPath>%(VcpkgAppxDll.Filename)%(VcpkgAppxDll.Extension)</TargetPath>
         </AppxPackagePayload>
@@ -17,6 +21,9 @@
             <TargetPath>%(Pk3.Filename)%(Pk3.Extension)</TargetPath>
         </AppxPackagePayload>
     </ItemGroup>
+
+    <Message Importance="high"
+             Text="VcpkgBin: $(VcpkgBin)" />
 
     <Message Importance="high"
              Text="Appx DLLs: @(VcpkgAppxDll->'%(Filename)%(Extension)', ', ')" />
