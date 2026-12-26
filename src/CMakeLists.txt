@@ -72,7 +72,6 @@ set(NUGGETDOOM_SOURCES
     i_input.c              i_input.h
     i_main.c
     i_mbfsound.c
-    i_midimusic.c
     i_minimp3.c
                            i_oalcommon.h
     i_oalequalizer.c       i_oalequalizer.h
@@ -117,7 +116,6 @@ set(NUGGETDOOM_SOURCES
     memio.c                memio.h
     midifallback.c         midifallback.h
     midifile.c             midifile.h
-    midiout.c              midiout.h
     mus2mid.c              mus2mid.h
     nano_bsp.c             nano_bsp.h
     net_client.c           net_client.h
@@ -199,10 +197,73 @@ set(NUGGETDOOM_SOURCES
     z_zone.c               z_zone.h
 )
 
+if (NOT UWP_BUILD)
+    # No MIDI on uwp
+    list(APPEND NUGGETDOOM_SOURCES
+        i_midimusic.c
+        midiout.c              midiout.h
+    )
+else()
+    set(UWP_SDL_MAIN ${CMAKE_SOURCE_DIR}/uwp/src/main.cpp)
+
+    set(UWP_FIRSTRUN ${CMAKE_SOURCE_DIR}/uwp/src/uwp_iwad.cpp)
+    set(UWP_LAUNCHER ${CMAKE_SOURCE_DIR}/uwp/src/uwp_launcher.cpp)
+
+    set_source_files_properties (${UWP_SDL_MAIN} PROPERTIES COMPILE_OPTIONS "-permissive;-ZW")
+    set_source_files_properties (${UWP_SDL_MAIN} PROPERTIES SKIP_PRECOMPILE_HEADERS TRUE )
+
+    set_source_files_properties(${UWP_FIRSTRUN} PROPERTIES COMPILE_OPTIONS "/std:c++17")
+    set_source_files_properties(${UWP_LAUNCHER} PROPERTIES COMPILE_OPTIONS "/std:c++20")
+
+    # UWP boilerplate data
+    set(AssetFiles
+        ${CMAKE_SOURCE_DIR}/uwp/Assets/LockScreenLogo.scale-200.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/Square44x44Logo.scale-200.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/Square44x44Logo.targetsize-24_altform-unplated.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/Square150x150Logo.scale-200.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/StoreLogo.png
+	)
+
+    set(DepFiles
+        ${CMAKE_SOURCE_DIR}/uwp/Package.appxmanifest
+	)
+
+    set_property(SOURCE ${AssetFiles} PROPERTY VS_DEPLOYMENT_CONTENT 1)
+	set_property(SOURCE ${AssetFiles} PROPERTY VS_DEPLOYMENT_LOCATION "Assets")
+    set_property(SOURCE ${DepFiles} PROPERTY VS_DEPLOYMENT_CONTENT 1)
+	set_property(SOURCE ${DepFiles} PROPERTY VS_DEPLOYMENT_LOCATION ".")
+
+    list(APPEND NUGGETDOOM_SOURCES
+        ${UWP_FIRSTRUN}
+        ${UWP_SDL_MAIN}
+        ${UWP_LAUNCHER}
+
+        ${IMGUI_SOURCES}
+
+        ${AssetFiles}
+        ${DepFiles}
+    )
+endif()
+
 # Standard target definition
 add_executable(nugget-doom ${NUGGETDOOM_SOURCES})
 target_nuggetdoom_settings(nugget-doom)
 target_include_directories(nugget-doom PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/../")
+
+if (UWP_BUILD)
+    # aerisarns voodoo magic for this config approach
+    target_link_options(nugget-doom PRIVATE
+		/nodefaultlib:vccorlib$<$<CONFIG:Debug>:d>
+		/nodefaultlib:msvcrt$<$<CONFIG:Debug>:d>
+		vccorlib$<$<CONFIG:Debug>:d>.lib
+		msvcrt$<$<CONFIG:Debug>:d>.lib
+    )
+
+    # App data dependencies/bins
+    set_target_properties(nugget-doom PROPERTIES
+        VS_USER_PROPS "${CMAKE_SOURCE_DIR}/uwp/deployment.props"
+    )
+endif()
 
 if(WIN32)
     # Stamp out and compile resource file on Windows.

@@ -42,6 +42,12 @@ set(X_VCPKG_APPLOCAL_DEPS_INSTALL ON)
 # Adds the cmake directory to the CMake include path.
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules")
 
+
+if(CMAKE_SYSTEM_NAME STREQUAL "WindowsStore")
+    set(UWP_BUILD TRUE)
+    set(CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION_MAXIMUM "10.0.26100.0")
+endif()
+
 project(
     "Nugget Doom"
     VERSION 6.1.0
@@ -119,7 +125,39 @@ check_c_source_compiles(
 set(CMAKE_FIND_FRAMEWORK NEVER)
 
 # Library requirements.
-find_package(SDL3 3.4.0 REQUIRED)
+if(NOT UWP_BUILD)
+    find_package(SDL3 3.4.0 REQUIRED)
+else()
+    # SDL3 officially dropped support, using XEH's fork backed up to uwp-ports
+    include(FetchContent)
+
+    add_compile_definitions(_UWP)
+
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
+    set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+    FetchContent_Declare(
+        SDL3
+        GIT_REPOSITORY https://github.com/uwp-ports/SDL3-UWP.git
+        GIT_TAG uwp-always-scale
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(SDL3)
+
+    FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.91.9)
+	FetchContent_MakeAvailable(imgui)
+	include_directories(${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+	set( IMGUI_SOURCES
+		${imgui_SOURCE_DIR}/imgui.cpp
+		${imgui_SOURCE_DIR}/imgui_draw.cpp
+		${imgui_SOURCE_DIR}/imgui_tables.cpp
+		${imgui_SOURCE_DIR}/imgui_widgets.cpp
+		${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
+		${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp )
+endif()
+
 find_package(OpenAL REQUIRED)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(ALSA REQUIRED)

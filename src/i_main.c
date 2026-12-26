@@ -27,6 +27,10 @@
 #include "i_printf.h"
 #include "m_argv.h"
 
+#if _UWP
+void RunLauncher(void);
+#endif
+
 //
 // D_DoomMain()
 // Not a globally visible function, just included for source reference,
@@ -57,6 +61,10 @@ int main(int argc, char **argv)
 
 #if !defined(_WIN32)
    I_Signal();
+#endif
+
+#if _UWP
+   RunLauncher();
 #endif
 
    D_DoomMain();

@@ -155,7 +155,7 @@ void netlib_quit(void)
         {
             if (WSAGetLastError() == WSAEINPROGRESS)
             {
-  #ifndef _WIN32_WCE
+  #if !_WIN32_WCE && !_UWP
                 WSACancelBlockingCall();
   #endif
                 WSACleanup();
