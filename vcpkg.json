@@ -73,6 +73,7 @@
       "dependencies": [
         {
           "name": "discord-rpc",
+          "platform": "!uwp",
           "default-features": false
         }
       ]

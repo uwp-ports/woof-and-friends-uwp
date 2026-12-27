@@ -80,7 +80,6 @@ set(WOOF_SOURCES
     i_main.c
     i_mbfsound.c
     i_minimp3.c
-    i_nativemusic.c
                            i_oalcommon.h
     i_oalequalizer.c       i_oalequalizer.h
     i_oalmusic.c
@@ -138,7 +137,6 @@ set(WOOF_SOURCES
     mididevice.c           mididevice.h
     midifallback.c         midifallback.h
     midifile.c             midifile.h
-    midiout.c              midiout.h
     midiseq.c              midiseq.h
     mus2mid.c              mus2mid.h
     nano_bsp.c             nano_bsp.h
@@ -223,6 +221,52 @@ set(WOOF_SOURCES
     z_zone.c               z_zone.h
 )
 
+if(NOT UWP_BUILD)
+    list(APPEND WOLF_SOURCES
+        i_nativemusic.c
+        midiout.c              midiout.h
+    )
+else(UWP_BUILD)
+    set(UWP_SDL_MAIN ${CMAKE_SOURCE_DIR}/uwp/src/main.cpp)
+    set(UWP_FIRSTRUN ${CMAKE_SOURCE_DIR}/uwp/src/uwp_iwad.cpp)
+    set(UWP_LAUNCHER ${CMAKE_SOURCE_DIR}/uwp/src/uwp_launcher.cpp)
+
+    set_source_files_properties (${UWP_SDL_MAIN} PROPERTIES COMPILE_OPTIONS "-permissive;-ZW")
+    set_source_files_properties (${UWP_SDL_MAIN} PROPERTIES SKIP_PRECOMPILE_HEADERS TRUE )
+
+    set_source_files_properties(${UWP_FIRSTRUN} PROPERTIES COMPILE_OPTIONS "/std:c++17")
+    set_source_files_properties(${UWP_LAUNCHER} PROPERTIES COMPILE_OPTIONS "/std:c++20")
+
+    # UWP boilerplate data
+    set(AssetFiles
+        ${CMAKE_SOURCE_DIR}/uwp/Assets/LockScreenLogo.scale-200.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/Square44x44Logo.scale-200.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/Square44x44Logo.targetsize-24_altform-unplated.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/Square150x150Logo.scale-200.png
+		${CMAKE_SOURCE_DIR}/uwp/Assets/StoreLogo.png
+	)
+
+    set(DepFiles
+        ${CMAKE_SOURCE_DIR}/uwp/Package.appxmanifest
+	)
+
+    set_property(SOURCE ${AssetFiles} PROPERTY VS_DEPLOYMENT_CONTENT 1)
+	set_property(SOURCE ${AssetFiles} PROPERTY VS_DEPLOYMENT_LOCATION "Assets")
+    set_property(SOURCE ${DepFiles} PROPERTY VS_DEPLOYMENT_CONTENT 1)
+	set_property(SOURCE ${DepFiles} PROPERTY VS_DEPLOYMENT_LOCATION ".")
+
+    list(APPEND WOOF_SOURCES
+        ${UWP_FIRSTRUN}
+        ${UWP_SDL_MAIN}
+        ${UWP_LAUNCHER}
+
+        ${IMGUI_SOURCES}
+
+        ${AssetFiles}
+        ${DepFiles}
+    )
+endif()
+
 # Standard target definition
 add_executable(woof ${WOOF_SOURCES})
 target_woof_settings(woof)
@@ -235,6 +279,21 @@ add_dependencies(woof generate-font)
 # Base file
 add_dependencies(woof woof-base)
 
+if (UWP_BUILD)
+    # aerisarns voodoo magic for this config approach
+    target_link_options(woof PRIVATE
+		/nodefaultlib:vccorlib$<$<CONFIG:Debug>:d>
+		/nodefaultlib:msvcrt$<$<CONFIG:Debug>:d>
+		vccorlib$<$<CONFIG:Debug>:d>.lib
+		msvcrt$<$<CONFIG:Debug>:d>.lib
+    )
+
+    # App data dependencies/bins
+    set_target_properties(woof PROPERTIES
+        VS_USER_PROPS "${CMAKE_SOURCE_DIR}/uwp/deployment.props"
+    )
+endif()
+
 if(WIN32)
     # Stamp out and compile resource file on Windows.
     configure_file(resource.rc.in "${CMAKE_CURRENT_BINARY_DIR}/resource.rc")
@@ -242,7 +301,7 @@ if(WIN32)
 
     # MSVC tries to supply a default manifest and complains when it finds ours
     # unless we specifically tell it not to.
-    if(MSVC)
+    if(MSVC AND NOT UWP_BUILD)
         target_link_options(
             woof
             PRIVATE "/MANIFEST:NO"

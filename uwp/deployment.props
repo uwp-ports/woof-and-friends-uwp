@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<Target Name="AddVcpkgDllsToAppx" BeforeTargets="_ComputeAppxPackagePayload">
+    <PropertyGroup>
+        <VcpkgBin>$(SolutionDir)vcpkg_installed\x64-uwp\bin</VcpkgBin>
+        <VcpkgBin Condition="'$(Configuration)'=='Debug'">$(SolutionDir)vcpkg_installed\x64-uwp\debug\bin</VcpkgBin>
+    </PropertyGroup>
+    <ItemGroup>
+        <VcpkgAppxDll Include="$(VcpkgBin)\*.dll" />
+        <AppxPackagePayload Include="@(VcpkgAppxDll)">
+            <TargetPath>%(VcpkgAppxDll.Filename)%(VcpkgAppxDll.Extension)</TargetPath>
+        </AppxPackagePayload>
+
+        <Soundfont Include="$(SolutionDir)..\soundfonts\TimGM6mb.sf2" />
+        <AppxPackagePayload Include="@(Soundfont)">
+            <TargetPath>soundfonts\%(Soundfont.Filename)%(Soundfont.Extension)</TargetPath>
+        </AppxPackagePayload>
+
+        <Pk3 Include="$(SolutionDir)/src/woof.pk3" />
+        <AppxPackagePayload Include="@(Pk3)">
+            <TargetPath>woof.pk3</TargetPath>
+        </AppxPackagePayload>
+    </ItemGroup>
+
+    <Message Importance="high"
+             Text="VcpkgBin: $(VcpkgBin)" />
+
+    <Message Importance="high"
+             Text="Appx DLLs: @(VcpkgAppxDll->'%(Filename)%(Extension)', ', ')" />
+
+    <Message Importance="high" Text="PK3s: @(Pk3->'%(FullPath)', ', ')" />
+    <Error Condition="'@(Pk3)'==''" Text="No PK3s found in $(OutDir) at packaging time" />
+</Target>
+</Project>

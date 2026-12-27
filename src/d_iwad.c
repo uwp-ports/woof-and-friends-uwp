@@ -122,7 +122,7 @@ const char *D_DoomPrefDir(void)
 
     if (dir == NULL)
     {
-#if !defined(_WIN32) || defined(_WIN32_WCE)
+#if !defined(_WIN32) || defined(_WIN32_WCE) || defined(_UWP)
         // Configuration settings are stored in an OS-appropriate path
         // determined by SDL.  On typical Unix systems, this might be
         // ~/.local/share/chocolate-doom.  On Windows, we behave like
@@ -310,6 +310,7 @@ static const root_path_t misc_paths[] =
 
 static char *GetRegistryString(registry_value_t *reg_val)
 {
+#if !defined(_UWP)
     HKEY key;
     DWORD len;
     DWORD valtype;
@@ -354,6 +355,10 @@ static char *GetRegistryString(registry_value_t *reg_val)
     RegCloseKey(key);
 
     return result;
+#else
+    // No registry on UWP :(
+    return NULL;
+#endif
 }
 
 // Check for the uninstall strings from the CD versions

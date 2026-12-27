@@ -1,0 +1,20 @@
+{
+  "name": "sdl3",
+  "version": "3.4.22",
+  "dependencies": [
+    { "name": "vcpkg-cmake", "host": true },
+    { "name": "vcpkg-cmake-config", "host": true }
+  ],
+  "features": {
+    "kmsdrm": { "description": "Unused on UWP" },
+    "liburing": { "description": "Unused on UWP" },
+    "libusb": { "description": "Unused on UWP" },
+    "macos-keyboard-grab": { "description": "Unused on UWP" },
+    "udev": { "description": "Unused on UWP" },
+    "vulkan": { "description": "Unused on UWP" },
+    "wayland": { "description": "Unused on UWP" },
+    "wayland-libdecor": { "description": "Unused on UWP" },
+    "x11": { "description": "Unused on UWP" },
+    "x11-xscrnsaver": { "description": "Unused on UWP" }
+  }
+}

@@ -46,10 +46,16 @@ set(X_VCPKG_APPLOCAL_DEPS_INSTALL ON)
 # Adds the cmake directory to the CMake include path.
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules")
 
+if(CMAKE_SYSTEM_NAME STREQUAL "WindowsStore")
+    set(UWP_BUILD TRUE)
+    # Be careful about increasing this, 26100 is current level on xbox
+    set(CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION_MAXIMUM "10.0.26100.0")
+endif()
+
 project(
     "Woof"
     VERSION 16.0.0
-    LANGUAGES C
+    LANGUAGES C CXX
 )
 
 set(CMAKE_C_STANDARD 17)
@@ -151,6 +157,24 @@ endif()
 set(CMAKE_FIND_FRAMEWORK NEVER)
 
 # Library requirements.
+if(UWP_BUILD)
+    # SDL3 officially dropped support, using XEH's SDL3-UWP3 fork backed up to uwp-ports with minimal fixes
+    include(FetchContent)
+
+    add_compile_definitions(_UWP)
+
+    FetchContent_Declare(imgui GIT_REPOSITORY https://github.com/ocornut/imgui.git GIT_TAG v1.91.9)
+	FetchContent_MakeAvailable(imgui)
+	include_directories(${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+	set( IMGUI_SOURCES
+		${imgui_SOURCE_DIR}/imgui.cpp
+		${imgui_SOURCE_DIR}/imgui_draw.cpp
+		${imgui_SOURCE_DIR}/imgui_tables.cpp
+		${imgui_SOURCE_DIR}/imgui_widgets.cpp
+		${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp
+		${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp )
+endif()
+
 find_package(SDL3 3.4.0 REQUIRED)
 find_package(SDL3_net REQUIRED)
 find_package(OpenAL REQUIRED)

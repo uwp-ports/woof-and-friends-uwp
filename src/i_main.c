@@ -30,6 +30,11 @@
   #include "i_exit.h"
 #endif
 
+#if defined(_UWP)
+// minimal preflight to select wad/mods with gamepad
+void RunLauncher(void);
+#endif
+
 //
 // D_DoomMain()
 // Not a globally visible function, just included for source reference,
@@ -55,6 +60,10 @@ int main(int argc, char **argv)
 
 #if !defined(_WIN32)
     I_Signal();
+#endif
+
+#if defined(_UWP)
+    RunLauncher();
 #endif
 
     D_DoomMain();
