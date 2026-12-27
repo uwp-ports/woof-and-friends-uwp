@@ -1,4 +1,8 @@
 // Basic Doom launcher with gamepad nav (SDL3 + SDL_Renderer)
+#define NOMINMAX
+#include <windows.h>
+#include <fileapifromapp.h>
+
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cctype>
@@ -46,36 +50,50 @@ static bool IsDeh(const std::string &p)
 	return l.ends_with(".deh") || l.ends_with(".bex");
 }
 
-static void Scan(const fs::path &root, List &iwads, List &mods)
+static bool IsIwad(const fs::path &p)
 {
-	std::error_code ec;
-	fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec), end;
-	for (; !ec && it != end; it.increment(ec))
-	{
-		std::error_code fileError;
-		const std::string name = Lower(ToUtf8(it->path().filename()));
+	HANDLE h = CreateFile2FromAppW(p.c_str(), GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, nullptr);
+	if (h == INVALID_HANDLE_VALUE) return false;
+	char magic[4] = {};
+	DWORD got = 0;
+	ReadFile(h, magic, 4, &got, nullptr);
+	CloseHandle(h);
+	return got == 4 && std::string(magic, 4) == "IWAD";
+}
 
-		// woof loads autoload folders on its own.
-		if (it->is_directory(fileError))
+static void Walk(const fs::path &dir, List &iwads, List &mods)
+{
+	WIN32_FIND_DATAW fd;
+	HANDLE h = FindFirstFileExFromAppW((dir / L"*").c_str(), FindExInfoBasic, &fd,
+		FindExSearchNameMatch, nullptr, 0);
+	if (h == INVALID_HANDLE_VALUE) return;
+	do
+	{
+		const std::wstring file = fd.cFileName;
+		if (file == L"." || file == L"..") continue;
+		const fs::path full = dir / file;
+		const std::string name = Lower(ToUtf8(fs::path(file)));
+
+		if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
 		{
-			if (name == "autoload") it.disable_recursion_pending();
+			if (name != "autoload" && !(fd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
+				Walk(full, iwads, mods);
 			continue;
 		}
-		// The engine's own resource file isn't a mod.
-		if (!it->is_regular_file(fileError) || name == "woof.pk3") continue;
+		if (name == "woof.pk3") continue;
 
-		const std::string path = ToUtf8(it->path());
-		const std::string ext = Lower(ToUtf8(it->path().extension()));
-
+		const std::string ext = Lower(ToUtf8(full.extension()));
 		if (ext == ".wad")
-		{
-			char magic[4] = {};
-			std::ifstream(it->path(), std::ios::binary).read(magic, 4);
-			(std::string(magic, 4) == "IWAD" ? iwads : mods).push_back(path);
-		}
+			(IsIwad(full) ? iwads : mods).push_back(ToUtf8(full));
 		else if (ext == ".pk3" || ext == ".zip" || ext == ".deh" || ext == ".bex")
-			mods.push_back(path);
-	}
+			mods.push_back(ToUtf8(full));
+	} while (FindNextFileW(h, &fd));
+	FindClose(h);
+}
+
+static void Scan(const fs::path &root, List &iwads, List &mods)
+{
+	Walk(root, iwads, mods);
 	std::sort(iwads.begin(), iwads.end());
 	std::sort(mods.begin(), mods.end());
 }
@@ -132,8 +150,7 @@ extern "C" void RunLauncher()
 		SDL_Log("Launcher: %s", SDL_GetError());
 		return;
 	}
-	SDL_Window *win = SDL_CreateWindow("Launcher", 1280, 720,
-		SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+	SDL_Window *win = SDL_CreateWindow("Launcher", 1280, 720, 0);
 	SDL_Renderer *ren = win ? SDL_CreateRenderer(win, nullptr) : nullptr;
 	if (!ren)
 	{
@@ -162,6 +179,9 @@ extern "C" void RunLauncher()
 		{
 			ImGui_ImplSDL3_ProcessEvent(&e);
 			if (e.type == SDL_EVENT_QUIT) std::exit(0);
+
+			if (e.type == SDL_EVENT_KEY_DOWN && e.key.key == SDLK_ESCAPE)
+                std::exit(0);
 		}
 		ImGui_ImplSDLRenderer3_NewFrame();
 		ImGui_ImplSDL3_NewFrame();
@@ -207,6 +227,7 @@ extern "C" void RunLauncher()
 		ImGui::EndChild();
 
 		if (!iwads.empty() && ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false)) launch = true;
+		if (!iwads.empty() && ImGui::IsKeyPressed(ImGuiKey_Enter, false)) launch = true;
 		else if (ImGui::IsKeyPressed(ImGuiKey_GamepadFaceUp, false)) picked.clear();
 		ImGui::End();
 		first = false;

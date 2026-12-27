@@ -38,6 +38,11 @@
 #include "m_array.h"
 #include "m_misc.h"
 
+#ifdef _UWP
+// impl in uwp_io
+FILE *uwp_fopen_read(const wchar_t *path);
+#endif
+
 #ifdef _WIN32
 static wchar_t *ConvertMultiByteToWide(const char *str, UINT code_page)
 {
@@ -142,7 +147,23 @@ FILE *M_fopen(const char *filename, const char *mode)
         return NULL;
     }
 
+#ifndef _UWP
     file = _wfopen(wname, wmode);
+#else
+    if(mode[0] == 'r')
+    {
+        // For now I've only brokered out of sandbox reads
+        // writes can be handled too but all config is
+        // currently stored inside the sandbox and doesn't
+        // require brokered api call
+        file = uwp_fopen_read(wname);
+    }
+    else
+    {
+        file = _wfopen(wname, wmode);
+    }
+
+#endif
 
     free(wname);
     free(wmode);

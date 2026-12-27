@@ -2,8 +2,8 @@
 vcpkg_from_git(
     OUT_SOURCE_PATH SOURCE_PATH
     URL https://github.com/uwp-ports/SDL3-UWP.git
-    REF d71566a2d636eb4d5410e75f2676afc05d030248
-    FETCH_REF uwp-always-scale
+    REF 24269cf6fdf007d1f6e082840bdc6d5728235d96
+    FETCH_REF uwp-brokered-file-io
 )
 
 vcpkg_cmake_configure(

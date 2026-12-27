@@ -229,6 +229,7 @@ if(NOT UWP_BUILD)
 else(UWP_BUILD)
     set(UWP_SDL_MAIN ${CMAKE_SOURCE_DIR}/uwp/src/main.cpp)
     set(UWP_FIRSTRUN ${CMAKE_SOURCE_DIR}/uwp/src/uwp_iwad.cpp)
+    set(UWP_IO ${CMAKE_SOURCE_DIR}/uwp/src/uwp_io.c)
     set(UWP_LAUNCHER ${CMAKE_SOURCE_DIR}/uwp/src/uwp_launcher.cpp)
 
     set_source_files_properties (${UWP_SDL_MAIN} PROPERTIES COMPILE_OPTIONS "-permissive;-ZW")
@@ -257,8 +258,9 @@ else(UWP_BUILD)
 
     list(APPEND WOOF_SOURCES
         ${UWP_FIRSTRUN}
-        ${UWP_SDL_MAIN}
         ${UWP_LAUNCHER}
+        ${UWP_IO}
+        ${UWP_SDL_MAIN}
 
         ${IMGUI_SOURCES}
 

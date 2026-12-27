@@ -1,6 +1,7 @@
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Storage.h>
+#include <winrt/Windows.Storage.AccessCache.h>
 #include <winrt/Windows.Storage.Pickers.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Popups.h>
@@ -15,6 +16,7 @@ using namespace winrt;
 using namespace winrt::Windows::Foundation;
 
 using namespace winrt::Windows::Storage;
+using namespace winrt::Windows::Storage::AccessCache;
 using namespace winrt::Windows::Storage::Pickers;
 using namespace winrt::Windows::UI::Core;
 using namespace winrt::Windows::UI::Popups;
@@ -47,6 +49,12 @@ static std::string PickFolder()
     StorageFolder folder = WaitAsync(picker.PickSingleFolderAsync());
     if (!folder)
         return {};
+    else
+    {
+        // win uwp needs this or it won't let you out of the sandbox
+        auto acl = StorageApplicationPermissions::FutureAccessList();
+        acl.AddOrReplace(L"iwad_dir", folder);
+    }
 
     return to_string(folder.Path());
 }
@@ -78,6 +86,7 @@ extern "C" const char *uwp_GetIWADDir(void)
 
         std::ofstream out(cfg, std::ios::binary | std::ios::trunc);
         out << dir;
+
         return dir.c_str();
     }
     catch (hresult_error const &e)
