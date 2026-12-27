@@ -158,7 +158,8 @@ set(CMAKE_FIND_FRAMEWORK NEVER)
 
 # Library requirements.
 if(UWP_BUILD)
-    # SDL3 officially dropped support, using XEH's SDL3-UWP3 fork backed up to uwp-ports with minimal fixes
+    # SDL3 officially dropped support, using XEH's SDL3-UWP3 fork via vcpkg overlay
+    # also grabbing imgui for preflight launch config
     include(FetchContent)
 
     add_compile_definitions(_UWP)
